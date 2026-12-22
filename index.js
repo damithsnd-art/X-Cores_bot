@@ -33,10 +33,23 @@ async function startBot() {
     printQRInTerminal: false
   });
 
+  const pairNumber = (process.env.PAIR_NUMBER || "").replace(/[^0-9]/g, "");
+
+  if (pairNumber && !sock.authState.creds.registered) {
+    setTimeout(async () => {
+      try {
+        const code = await sock.requestPairingCode(pairNumber);
+        console.log(`PAIRING CODE for ${pairNumber}: ${code}`);
+      } catch (err) {
+        console.error("Pairing error:", err.message);
+      }
+    }, 3000);
+  }
+
   sock.ev.on("creds.update", saveCreds);
 
   sock.ev.on("connection.update", ({ connection, lastDisconnect, qr }) => {
-    if (qr) {
+    if (qr && !pairNumber) {
       console.log("Scan this QR code:");
       qrcode.generate(qr, { small: true });
     }
